@@ -5,9 +5,37 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict
 
-from .culture import build_opportunity
+from .culture import build_opportunity, normalize_culture, normalize_profile
 from .models import Client, ReportContext, SourceResult
 from .reports import render_report
+
+
+def build_offline_context(config: Dict[str, Any], client: Client) -> ReportContext:
+    """Monta um diagnóstico determinístico sem rede para demonstrações e testes."""
+    culture_name = normalize_culture(client.culture)
+    profile_name = normalize_profile(client.profile)
+    client.culture = culture_name
+    client.profile = profile_name
+    culture_config = config["cultures"][culture_name]
+    product = client.product or culture_config.get("default_product")
+    client.product = product
+    market_price = client.market_reference_price_brl_per_unit or 100.0
+    area = client.farm_area_ha or 100.0
+    production = max(area * 3.2, 10000.0)
+    asset = (culture_config.get("market_asset_by_product", {}).get(product) or product or culture_name).upper()
+    sources = {
+        "openweather": SourceResult("openweather", "ok", {"city": client.city, "country": "BR", "temperature_c": 27.0, "humidity_percent": 70, "rain_1h_mm": 6.0, "description": "chuva moderada — demonstração offline"}),
+        "cptec": SourceResult("cptec", "ok", {"forecasts": [{"data": datetime.now(timezone.utc).strftime("%d/%m/%Y"), "tempo": "pancadas de chuva — demonstração offline"}], "cptec_code": "demo-offline"}),
+        "awesomeapi": SourceResult("awesomeapi", "ok", {"pair": "USD-BRL", "bid_brl": 5.40, "pct_change": 0.0, "mode": "demo"}),
+        "brapi": SourceResult("brapi", "ok", {"asset": asset, "product": product, "symbol": f"{asset}-DEMO", "price": market_price, "pct_change": 0.8, "field": "referência manual/demonstração"}),
+        "ibge_pam": SourceResult("ibge_pam", "ok", {"product": product, "city": client.city, "period": "demonstração", "hectares_harvested": area, "production_tons": production, "yield_kg_per_ha": 3200}),
+        "rss": SourceResult("rss", "ok", {"matching_count": 1, "items": [{"title": "Sinal demonstrativo de janela e crédito"}], "mode": "demo"}),
+    }
+    opportunity = build_opportunity(client, sources, config)
+    culture = culture_config.copy()
+    culture["profile_label"] = config["profiles"][profile_name]["label"]
+    culture["offline_mode"] = True
+    return ReportContext(client=client, culture=culture, sources=sources, opportunity=opportunity, generated_at=datetime.now(timezone.utc).isoformat())
 
 
 def build_sample_context_data(config: Dict[str, Any]) -> ReportContext:
