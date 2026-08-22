@@ -22,7 +22,7 @@ from agropredict.dashboard import DashboardState, contexts_to_rows, evaluate_cli
 from agropredict.models import Client, ReportContext
 from agropredict.pipeline import AgroPredictPipeline, load_clients
 from agropredict.reports import render_report
-from agropredict.sample import build_sample_context_data
+from agropredict.sample import build_offline_context, build_sample_context_data
 
 
 ROOT = Path(__file__).resolve().parent
@@ -195,7 +195,11 @@ def sidebar_controls(config: Dict[str, Any]) -> Dict[str, Any]:
     return {"mode": mode, "clients_path": clients_path, "uploaded": uploaded, "refresh": refresh}
 
 
-def interactive_diagnostic(config: Dict[str, Any], pipeline: AgroPredictPipeline) -> None:
+def has_live_credentials() -> bool:
+    return any(os.getenv(name, "").strip() for name in ("OPENWEATHER_API_KEY", "BRAPI_TOKEN", "AWESOMEAPI_KEY"))
+
+
+def interactive_diagnostic(config: Dict[str, Any], pipeline: AgroPredictPipeline, *, offline_mode: bool) -> None:
     st.sidebar.markdown("## Novo diagnóstico")
     with st.sidebar.form("interactive_diagnostic_form", clear_on_submit=False):
         st.text_input("ID do cliente", value="diagnostico-001", key="form_client_id")
@@ -225,7 +229,7 @@ def interactive_diagnostic(config: Dict[str, Any], pipeline: AgroPredictPipeline
             client = build_custom_client(config)
             if not client.name or not client.city or len(client.state) != 2:
                 raise ValueError("Informe nome, município e uma UF de dois caracteres.")
-            state = evaluate_clients(pipeline, [client])
+            state = DashboardState(contexts=[build_offline_context(config, client)], errors=[]) if offline_mode else evaluate_clients(pipeline, [client])
             if state.contexts:
                 st.session_state["interactive_contexts"] = state.contexts
                 st.session_state["interactive_errors"] = state.errors
@@ -265,7 +269,8 @@ def main() -> None:
     config = get_config(config_path, config_mtime_ns)
     pipeline = get_pipeline(config_path, str(DEFAULT_CACHE_PATH), config_mtime_ns)
     controls = sidebar_controls(config)
-    interactive_diagnostic(config, pipeline)
+    offline_mode = controls["mode"] == "Demonstração offline" or not has_live_credentials()
+    interactive_diagnostic(config, pipeline, offline_mode=offline_mode)
 
     source_key = controls["mode"] + "|" + controls["clients_path"]
     if controls["uploaded"] is not None:
