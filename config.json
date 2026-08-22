@@ -1,0 +1,310 @@
+{
+  "project": {
+    "name": "AgroPredict Universal",
+    "version": "0.1.0",
+    "default_language": "pt-BR",
+    "description": "MVP de inteligência comercial agnóstica a marcas para máquinas agrícolas"
+  },
+  "runtime": {
+    "timezone": "America/Sao_Paulo",
+    "cache_ttl_hours": 24,
+    "daily_interval_seconds": 86400,
+    "request_timeout_seconds": 15,
+    "retry_attempts": 3,
+    "retry_backoff_seconds": 1.0,
+    "user_agent": "AgroPredictUniversal/0.1 (+https://example.invalid)"
+  },
+  "opportunity": {
+    "temperature_thresholds": {
+      "quente": 70,
+      "morna": 40,
+      "fria": 0
+    },
+    "score_weights": {
+      "machine_life": 30,
+      "regional_crop": 20,
+      "climate_window": 20,
+      "market": 15,
+      "timing": 15
+    },
+    "regional_variation": {
+      "default": {
+        "positive": 0.08,
+        "attention": -0.08
+      },
+      "by_uf": {
+        "MT": {"positive": 0.12, "attention": -0.10},
+        "GO": {"positive": 0.10, "attention": -0.08},
+        "PR": {"positive": 0.08, "attention": -0.06},
+        "SP": {"positive": 0.06, "attention": -0.05},
+        "MG": {"positive": 0.07, "attention": -0.07},
+        "BA": {"positive": 0.09, "attention": -0.09},
+        "RS": {"positive": 0.06, "attention": -0.08}
+      }
+    },
+    "timing": {
+      "planting_advance_days": 21,
+      "harvest_advance_days": 30,
+      "climate_window_rain_max_mm": 20,
+      "climate_window_rain_min_mm": 2,
+      "climate_window_humidity_max_percent": 85,
+      "market_positive_pct_change": 0.5
+    }
+  },
+  "critical_hours": {
+    "tractor": [
+      {"min_hp": 0, "max_hp": 100, "critical_hours": 8000},
+      {"min_hp": 101, "max_hp": 180, "critical_hours": 9000},
+      {"min_hp": 181, "max_hp": 260, "critical_hours": 10000},
+      {"min_hp": 261, "max_hp": 9999, "critical_hours": 12000}
+    ],
+    "combine_harvester": {
+      "engine_hours": 7000,
+      "threshing_hours": 4500
+    }
+  },
+  "sources": {
+    "openweather": {
+      "enabled": true,
+      "base_url": "https://api.openweathermap.org/data/2.5/weather",
+      "api_key_env": "OPENWEATHER_API_KEY",
+      "units": "metric",
+      "lang": "pt_br"
+    },
+    "cptec": {
+      "enabled": true,
+      "base_url": "https://servicos.cptec.inpe.br/XML",
+      "forecast_days": 4,
+      "search_path": "/listaCidades",
+      "forecast_path": "/cidade/{city_code}/previsao.xml"
+    },
+    "awesomeapi": {
+      "enabled": true,
+      "base_url": "https://economia.awesomeapi.com.br/json/last",
+      "pairs": {"USD": "USD-BRL"},
+      "api_key_env": "AWESOMEAPI_KEY"
+    },
+    "brapi": {
+      "enabled": true,
+      "base_url": "https://brapi.dev/api/v2",
+      "token_env": "BRAPI_TOKEN",
+      "term_structure_path": "/futures/term-structure",
+      "assets": {"soja": "SJC", "milho": "CCM", "pecuaria": "BGI", "cafe": "ICF"}
+    },
+    "ibge_pam": {
+      "enabled": true,
+      "base_url": "https://apisidra.ibge.gov.br/values",
+      "table": 5457,
+      "territory_level": 6,
+      "variables": [8331, 216, 214, 112, 215],
+      "product_classification": 782,
+      "period": "last",
+      "product_ids": {
+        "arroz": 40102,
+        "cafe": 40139,
+        "cana": 40106,
+        "fruta": 40129,
+        "milho": 40122,
+        "soja": 40124
+      }
+    },
+    "rss": {
+      "enabled": true,
+      "max_items_per_feed": 10,
+      "keywords": ["plano safra", "crédito", "financiamento", "juros", "máquinas", "safra"],
+      "feeds": [
+        {
+          "name": "Canal Rural",
+          "url": "https://www.canalrural.com.br/feed/"
+        },
+        {
+          "name": "Agrolink",
+          "url": "https://www.agrolink.com.br/rss/noticias.xml"
+        },
+        {
+          "name": "Embrapa",
+          "url": "https://www.embrapa.br/noticias-rss"
+        }
+      ]
+    }
+  },
+  "cultures": {
+    "graos": {
+      "label": "Grãos",
+      "default_product": "soja",
+      "products": ["soja", "milho", "arroz"],
+      "trade_unit": "sacas",
+      "trade_unit_abbreviation": "sc",
+      "trade_unit_kg": 60,
+      "equipment": "Plantadeira de alta capacidade e precisão",
+      "next_best_action": "Diagnosticar capacidade de plantio, janela operacional e custo de parada",
+      "ibge_yield_field": "VLR_PRODUCAO",
+      "recommended_metrics": ["hectares", "tons", "yield_kg_per_ha"],
+      "market_asset_by_product": {"soja": "SJC", "milho": "CCM", "arroz": "CCM"},
+      "season_phase": "plantio",
+      "arguments": {
+        "pragmatico": [
+          "Converter a economia operacional em sacas por hectare usando o barter do dia.",
+          "Reduzir combustível e manutenção por hectare ao fazer mais área dentro da janela.",
+          "Diluir o custo fixo da fazenda em mais hectares produtivos e medir o payback.",
+          "Proteger margem ao capturar a relação de troca antes de uma possível alta do maquinário."
+        ],
+        "sistematico": [
+          "Aumentar precisão de plantio com taxa variável, corte de seções e registro de telemetria.",
+          "Cumprir a janela agronômica com capacidade dimensionada para a área e o clima local.",
+          "Reduzir risco de falha com engenharia, diagnóstico e pós-venda planejados.",
+          "Criar rastreabilidade operacional para comparar desempenho por talhão."
+        ]
+      }
+    },
+    "cana": {
+      "label": "Cana",
+      "default_product": "cana",
+      "products": ["cana"],
+      "trade_unit": "toneladas de ATR",
+      "trade_unit_abbreviation": "t ATR",
+      "trade_unit_kg": null,
+      "equipment": "Colhedora de cana com maior disponibilidade e menor perda",
+      "next_best_action": "Diagnosticar disponibilidade mecânica, perdas na colheita e capacidade de moagem",
+      "ibge_yield_field": "VLR_PRODUCAO",
+      "recommended_metrics": ["hectares", "tons", "yield_kg_per_ha"],
+      "market_asset_by_product": {"cana": ""},
+      "season_phase": "colheita",
+      "arguments": {
+        "pragmatico": [
+          "Transformar menor perda de matéria-prima em toneladas de ATR preservadas por hectare.",
+          "Reduzir custo operacional horário e paradas durante o pico de moagem.",
+          "Diluir custo fixo da frente de colheita ao elevar a disponibilidade da máquina.",
+          "Comparar o investimento com a margem de ATR e com o custo de terceirização evitado."
+        ],
+        "sistematico": [
+          "Monitorar disponibilidade, telemetria e qualidade de colheita por frente.",
+          "Cumprir a janela de corte com confiabilidade de engenharia e manutenção preditiva.",
+          "Controlar perdas, impurezas e danos com parâmetros operacionais rastreáveis.",
+          "Estruturar pós-venda e peças críticas para proteger a programação industrial."
+        ]
+      }
+    },
+    "pecuaria": {
+      "label": "Pecuária",
+      "default_product": "pecuaria",
+      "products": ["pecuaria"],
+      "trade_unit": "arrobas",
+      "trade_unit_abbreviation": "@",
+      "trade_unit_kg": 15,
+      "equipment": "Trator de potência adequada com implemento de forragem",
+      "next_best_action": "Diagnosticar horas anuais, potência requerida e custo de alimentação/forragem",
+      "ibge_yield_field": "VLR_PRODUCAO",
+      "recommended_metrics": ["hectares", "tons", "yield_kg_per_ha"],
+      "market_asset_by_product": {"pecuaria": "BGI"},
+      "season_phase": "manejo",
+      "arguments": {
+        "pragmatico": [
+          "Medir litros, manutenção e horas improdutivas por hectare de pastagem.",
+          "Converter a economia anual em arrobas para comparar diretamente com a receita do rebanho.",
+          "Usar a potência correta para reduzir sobrecarga, consumo e diluir o custo fixo.",
+          "Antecipar a formação de forragem para reduzir compra emergencial de alimento."
+        ],
+        "sistematico": [
+          "Dimensionar potência, implemento e telemetria para repetibilidade no manejo.",
+          "Acompanhar horas, consumo e manutenção com indicadores operacionais confiáveis.",
+          "Reduzir risco de parada na janela de formação de pasto e produção de volumoso.",
+          "Garantir disponibilidade de peças e suporte técnico no calendário de manejo."
+        ]
+      }
+    },
+    "fruta": {
+      "label": "Fruta",
+      "default_product": "fruta",
+      "products": ["fruta"],
+      "trade_unit": "caixas",
+      "trade_unit_abbreviation": "cx",
+      "trade_unit_kg": 20,
+      "equipment": "Trator compacto e pulverizador de aplicação precisa",
+      "next_best_action": "Diagnosticar manobras, aplicação, consumo e perdas de qualidade no pomar",
+      "ibge_yield_field": "VLR_PRODUCAO",
+      "recommended_metrics": ["hectares", "tons", "yield_kg_per_ha"],
+      "market_asset_by_product": {"fruta": ""},
+      "season_phase": "manejo",
+      "arguments": {
+        "pragmatico": [
+          "Reduzir custo por hectare e perdas de qualidade com aplicação mais uniforme.",
+          "Converter ganho de produtividade comercial em caixas por hectare.",
+          "Diluir custo fixo ao trabalhar mais linhas sem aumentar horas improdutivas.",
+          "Proteger margem ao reduzir retrabalho, combustível e desperdício de insumos."
+        ],
+        "sistematico": [
+          "Aplicar taxa e volume com precisão, rastreabilidade e menor deriva.",
+          "Cumprir janelas de tratamento com telemetria e repetibilidade de operação.",
+          "Controlar manobras e compactação com tecnologia adequada ao pomar.",
+          "Reduzir risco de falha na janela crítica com pós-venda e manutenção programada."
+        ]
+      }
+    },
+    "cafe": {
+      "label": "Café",
+      "default_product": "cafe",
+      "products": ["cafe"],
+      "trade_unit": "sacas",
+      "trade_unit_abbreviation": "sc",
+      "trade_unit_kg": 60,
+      "equipment": "Colhedora ou conjunto mecanizado de café com seletividade",
+      "next_best_action": "Diagnosticar janela de colheita, seletividade e custo de mão de obra",
+      "ibge_yield_field": "VLR_PRODUCAO",
+      "recommended_metrics": ["hectares", "tons", "yield_kg_per_ha"],
+      "market_asset_by_product": {"cafe": "ICF"},
+      "season_phase": "colheita",
+      "arguments": {
+        "pragmatico": [
+          "Converter o ganho de capacidade e seletividade em sacas por hectare.",
+          "Reduzir combustível, manutenção e dependência de mão de obra na colheita.",
+          "Diluir custo fixo ao colher mais café dentro do ponto ideal.",
+          "Proteger preço e qualidade ao reduzir café deixado no chão ou colhido fora do ponto."
+        ],
+        "sistematico": [
+          "Usar regulagens, telemetria e seletividade para preservar qualidade do lote.",
+          "Cumprir a janela de colheita com precisão e disponibilidade mecânica.",
+          "Rastrear desempenho por talhão e reduzir variabilidade entre operadores.",
+          "Planejar peças, treinamento e pós-venda para a janela crítica de colheita."
+        ]
+      }
+    }
+  },
+  "profiles": {
+    "pragmatico": {
+      "label": "Pragmático",
+      "focus": "ganho financeiro por hectare, custo operacional horário, diluição de custos fixos e ROI baseado no barter do dia"
+    },
+    "sistematico": {
+      "label": "Sistemático",
+      "focus": "confiabilidade da engenharia, precisão tecnológica, janelas operacionais e segurança de pós-venda"
+    }
+  },
+  "objections": {
+    "preco": {
+      "label": "Custo/Preço",
+      "question": "A máquina está muito cara.",
+      "response": "Vamos tirar a conversa do preço nominal e converter o investimento em {trade_unit}. Com a referência de {market_price}, o valor equivale a aproximadamente {trade_units} {trade_unit}. A pergunta decisiva é quanto a máquina atual continua custando em {inaction_metric} por safra, além do valor deixado no campo por perda de capacidade."
+    },
+    "juros": {
+      "label": "Juros/Financiamento",
+      "question": "Vou esperar o próximo Plano Safra ou a queda de juros.",
+      "response": "Entendo a cautela. Antes de esperar, vamos comparar a diferença de taxa com a economia que começa nesta safra: {efficiency_savings}. Se a economia de combustível, manutenção e insumos protegidos superar o custo incremental, esperar deixa de ser neutro; também existe o risco de inflação do maquinário."
+    },
+    "clima": {
+      "label": "Clima/Incerteza",
+      "question": "O tempo está instável; não vou investir agora.",
+      "response": "A instabilidade aumenta o valor de uma máquina com capacidade e disponibilidade. Os dados locais indicam {weather_signal}. Quando a janela abrir, a capacidade adicional permite executar mais área em menos tempo e reduzir o risco de perder o momento agronômico."
+    }
+  },
+  "reports": {
+    "locale": "pt_BR.UTF-8",
+    "currency": "BRL",
+    "decimal_places": 2,
+    "date_format": "%d/%m/%Y %H:%M",
+    "output_directory": "output/reports",
+    "include_raw_sources": false,
+    "top_objections": 2,
+    "top_arguments": 3
+  }
+}

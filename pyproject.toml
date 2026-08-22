@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agropredict-universal"
+version = "0.1.0"
+description = "MVP de inteligência comercial para máquinas agrícolas"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.32.0,<3",
+]
+
+[project.scripts]
+agropredict = "agropredict.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
